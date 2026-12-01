@@ -142,3 +142,11 @@ class EmprestimoTests(APITestCase):
     def test_emprestar_livro_inexistente(self):
         resposta = self.client.patch("/api/livros/9999/emprestar/")
         self.assertEqual(resposta.status_code, status.HTTP_404_NOT_FOUND)
+
+
+class PainelTests(APITestCase):
+    # Página inicial com o painel de demonstração (não é um dos 10 endpoints)
+    def test_painel_abre(self):
+        resposta = self.client.get("/")
+        self.assertEqual(resposta.status_code, status.HTTP_200_OK)
+        self.assertContains(resposta, "Painel de demonstração da API REST")

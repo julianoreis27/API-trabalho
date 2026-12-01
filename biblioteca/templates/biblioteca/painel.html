@@ -1,0 +1,582 @@
+<!doctype html>
+<html lang="pt-br">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Biblioteca — Painel da API</title>
+<style>
+  /* ------------------------------------------------------------------
+     Painel de demonstração da API Biblioteca.
+     Tudo nesta página é feito com JavaScript puro chamando os 10
+     endpoints da API (fetch). Nenhuma biblioteca externa é usada.
+     ------------------------------------------------------------------ */
+  :root {
+    --fundo: #f3f5f8;
+    --cartao: #ffffff;
+    --texto: #1d2433;
+    --suave: #5d6678;
+    --borda: #dde2ea;
+    --azul: #2457c5;
+    --azul-claro: #e8eefb;
+    --verde: #1f8a4c;
+    --verde-claro: #e3f4ea;
+    --laranja: #b86300;
+    --laranja-claro: #fdf0df;
+    --vermelho: #c0392b;
+    --vermelho-claro: #fbe7e4;
+    --roxo: #6b3fb5;
+    --roxo-claro: #efe8fa;
+    --codigo: #10151f;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--fundo);
+    color: var(--texto);
+    font: 15px/1.45 "Segoe UI", system-ui, -apple-system, Roboto, Arial, sans-serif;
+  }
+  header {
+    background: #17233b;
+    color: #fff;
+    padding: 18px 32px;
+    display: flex;
+    align-items: baseline;
+    gap: 16px;
+  }
+  header h1 { margin: 0; font-size: 22px; font-weight: 600; }
+  header span { color: #aebbd3; font-size: 14px; }
+  header a { margin-left: auto; color: #aebbd3; font-size: 13px; }
+
+  main {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 420px;
+    gap: 24px;
+    padding: 24px 32px 40px;
+    max-width: 1800px;
+    margin: 0 auto;
+  }
+  .coluna { display: flex; flex-direction: column; gap: 20px; min-width: 0; }
+
+  .cartao {
+    background: var(--cartao);
+    border: 1px solid var(--borda);
+    border-radius: 10px;
+    padding: 18px 20px;
+  }
+  .cartao h2 {
+    margin: 0 0 14px;
+    font-size: 16px;
+    font-weight: 600;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .rota { font: 12px Consolas, "Courier New", monospace; color: var(--suave); font-weight: 400; }
+
+  /* Estatísticas */
+  .estatisticas { display: grid; grid-template-columns: repeat(3, 1fr) 2fr; gap: 14px; }
+  .numero { font-size: 30px; font-weight: 700; line-height: 1.1; }
+  .legenda { color: var(--suave); font-size: 13px; }
+  .generos { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+  .chip { background: var(--azul-claro); color: var(--azul); border-radius: 999px; padding: 2px 10px; font-size: 13px; }
+
+  /* Formulários */
+  .linha { display: flex; gap: 10px; align-items: flex-end; flex-wrap: wrap; }
+  label { display: block; font-size: 13px; color: var(--suave); margin-bottom: 4px; }
+  input {
+    width: 100%;
+    padding: 9px 11px;
+    border: 1px solid var(--borda);
+    border-radius: 7px;
+    font: inherit;
+    background: #fff;
+  }
+  input:focus { outline: 2px solid var(--azul); outline-offset: -1px; border-color: var(--azul); }
+  input.invalido { border-color: var(--vermelho); background: var(--vermelho-claro); }
+  .erro-campo { color: var(--vermelho); font-size: 12px; min-height: 16px; margin-top: 3px; }
+  #form-livro .linha:first-child { align-items: flex-start; }
+  .campo { flex: 1; min-width: 120px; }
+  .campo.pequeno { flex: 0 0 120px; min-width: 0; }
+
+  button {
+    font: inherit;
+    font-weight: 600;
+    border: 1px solid transparent;
+    border-radius: 7px;
+    padding: 9px 16px;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  button:disabled { opacity: .5; cursor: default; }
+  .btn-azul { background: var(--azul); color: #fff; }
+  .btn-azul:hover { background: #1c47a3; }
+  .btn-claro { background: #fff; color: var(--texto); border-color: var(--borda); }
+  .btn-claro:hover { background: #f0f2f6; }
+  .btn-claro.ativo { background: var(--azul-claro); border-color: var(--azul); color: var(--azul); }
+  .btn-mini { padding: 5px 10px; font-size: 13px; }
+  .btn-editar { background: var(--azul-claro); color: var(--azul); }
+  .btn-emprestar { background: var(--laranja-claro); color: var(--laranja); }
+  .btn-devolver { background: var(--verde-claro); color: var(--verde); }
+  .btn-excluir { background: var(--vermelho-claro); color: var(--vermelho); }
+
+  /* Tabela */
+  table { width: 100%; border-collapse: collapse; }
+  th, td { text-align: left; padding: 10px 10px; border-bottom: 1px solid var(--borda); vertical-align: middle; }
+  th { font-size: 12px; text-transform: uppercase; letter-spacing: .04em; color: var(--suave); font-weight: 600; }
+  tbody tr:hover { background: #f8f9fb; }
+  tr.destaque { background: #fff8d8 !important; transition: background 1.2s; }
+  td.acoes { white-space: nowrap; text-align: right; }
+  td.acoes button + button { margin-left: 6px; }
+  .status { display: inline-block; border-radius: 999px; padding: 2px 10px; font-size: 13px; font-weight: 600; }
+  .status.sim { background: var(--verde-claro); color: var(--verde); }
+  .status.nao { background: var(--laranja-claro); color: var(--laranja); }
+  .vazio { text-align: center; color: var(--suave); padding: 28px; }
+  .filtro-info { color: var(--suave); font-size: 13px; margin: 12px 0 4px; }
+
+  /* Resultado da busca por ID */
+  .resultado-id { margin-top: 14px; }
+  .ficha { display: grid; grid-template-columns: 110px 1fr; gap: 4px 12px; background: var(--azul-claro); border-radius: 8px; padding: 12px 16px; }
+  .ficha dt { color: var(--suave); }
+  .ficha dd { margin: 0; font-weight: 600; }
+  .aviso { border-radius: 8px; padding: 12px 16px; font-weight: 600; }
+  .aviso.erro { background: var(--vermelho-claro); color: var(--vermelho); }
+
+  /* Painel lateral: requisições à API */
+  .lateral { position: sticky; top: 20px; align-self: start; max-height: calc(100vh - 40px); display: flex; flex-direction: column; }
+  .lateral .cartao { display: flex; flex-direction: column; min-height: 0; flex: 1; }
+  .lateral p.dica { margin: 0 0 12px; color: var(--suave); font-size: 13px; }
+  #log { overflow-y: auto; display: flex; flex-direction: column; gap: 12px; min-height: 120px; }
+  .req { border: 1px solid var(--borda); border-radius: 8px; overflow: hidden; }
+  .req-topo { display: flex; align-items: center; gap: 8px; padding: 8px 10px; background: #f6f7fa; flex-wrap: wrap; }
+  .endpoint { font-size: 12px; color: var(--suave); }
+  .metodo { font: 700 12px Consolas, monospace; border-radius: 5px; padding: 2px 7px; color: #fff; }
+  .metodo.GET { background: var(--verde); }
+  .metodo.POST { background: var(--azul); }
+  .metodo.PUT { background: var(--roxo); }
+  .metodo.PATCH { background: var(--laranja); }
+  .metodo.DELETE { background: var(--vermelho); }
+  .url { font: 12px Consolas, monospace; word-break: break-all; flex: 1; }
+  .codigo { font: 700 12px Consolas, monospace; border-radius: 5px; padding: 2px 7px; }
+  .codigo.ok { background: var(--verde-claro); color: var(--verde); }
+  .codigo.falha { background: var(--vermelho-claro); color: var(--vermelho); }
+  .req-desc { padding: 6px 10px 0; font-size: 13px; }
+  .req pre { margin: 0; padding: 8px 10px; font: 12px/1.4 Consolas, monospace; background: var(--codigo); color: #d7e1f2; max-height: 220px; overflow: auto; white-space: pre-wrap; }
+  .req pre.envio { background: #222a38; color: #f6d58e; }
+  .req .rotulo { font-size: 11px; text-transform: uppercase; letter-spacing: .05em; color: var(--suave); padding: 6px 10px 2px; }
+
+  #toast {
+    position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%) translateY(20px);
+    background: #17233b; color: #fff; padding: 10px 18px; border-radius: 8px;
+    opacity: 0; transition: .25s; pointer-events: none; font-weight: 600;
+  }
+  #toast.visivel { opacity: 1; transform: translateX(-50%) translateY(0); }
+  #toast.erro { background: var(--vermelho); }
+
+  @media (max-width: 1250px) {
+    main { grid-template-columns: 1fr; }
+    .lateral { position: static; max-height: none; }
+    #log { max-height: 520px; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>📚 Biblioteca</h1>
+  <span>Painel de demonstração da API REST (Django REST Framework)</span>
+  <a href="/api/livros/" target="_blank">Abrir a API navegável do DRF ↗</a>
+</header>
+
+<main>
+  <div class="coluna">
+
+    <!-- Endpoint 8: estatísticas -->
+    <section class="cartao">
+      <h2>Estatísticas do acervo <span class="rota">GET /api/estatisticas/</span></h2>
+      <div class="estatisticas">
+        <div><div class="numero" id="est-total">–</div><div class="legenda">livros no total</div></div>
+        <div><div class="numero" id="est-disp" style="color:var(--verde)">–</div><div class="legenda">disponíveis</div></div>
+        <div><div class="numero" id="est-emp" style="color:var(--laranja)">–</div><div class="legenda">emprestados</div></div>
+        <div><div class="legenda">por gênero</div><div class="generos" id="est-generos"></div></div>
+      </div>
+    </section>
+
+    <!-- Endpoints 1 (POST) e 3 (PUT): cadastrar / editar -->
+    <section class="cartao" id="cartao-form">
+      <h2 id="form-titulo">Cadastrar livro <span class="rota" id="form-rota">POST /api/livros/</span></h2>
+      <form id="form-livro" novalidate>
+        <div class="linha">
+          <div class="campo" style="flex:2">
+            <label for="f-titulo">Título *</label>
+            <input id="f-titulo" name="titulo" placeholder="Ex.: O Alquimista">
+            <div class="erro-campo" data-erro="titulo"></div>
+          </div>
+          <div class="campo" style="flex:1.5">
+            <label for="f-autor">Autor *</label>
+            <input id="f-autor" name="autor" placeholder="Ex.: Paulo Coelho">
+            <div class="erro-campo" data-erro="autor"></div>
+          </div>
+          <div class="campo pequeno">
+            <label for="f-ano">Ano *</label>
+            <input id="f-ano" name="ano" type="number" placeholder="1988">
+            <div class="erro-campo" data-erro="ano"></div>
+          </div>
+          <div class="campo">
+            <label for="f-genero">Gênero</label>
+            <input id="f-genero" name="genero" placeholder="Ex.: Romance">
+            <div class="erro-campo" data-erro="genero"></div>
+          </div>
+        </div>
+        <div class="linha" style="margin-top:4px">
+          <button type="submit" class="btn-azul" id="btn-salvar">Cadastrar livro</button>
+          <button type="button" class="btn-claro" id="btn-cancelar" hidden>Cancelar edição</button>
+        </div>
+      </form>
+    </section>
+
+    <!-- Endpoints 2, 6 e 7: listagem, busca e disponíveis -->
+    <section class="cartao">
+      <h2>Livros</h2>
+      <div class="linha">
+        <form id="form-busca" class="linha" style="flex:1" novalidate>
+          <div class="campo">
+            <label for="b-termo">Buscar por título ou autor</label>
+            <input id="b-termo" placeholder="Ex.: machado">
+          </div>
+          <button type="submit" class="btn-azul">Buscar</button>
+        </form>
+        <button type="button" class="btn-claro ativo" id="btn-todos">Todos os livros</button>
+        <button type="button" class="btn-claro" id="btn-disponiveis">Só disponíveis</button>
+      </div>
+      <div class="filtro-info" id="filtro-info"></div>
+      <table>
+        <thead>
+          <tr>
+            <th style="width:56px">ID</th>
+            <th>Título</th>
+            <th>Autor</th>
+            <th style="width:70px">Ano</th>
+            <th>Gênero</th>
+            <th style="width:120px">Situação</th>
+            <th style="text-align:right">Ações</th>
+          </tr>
+        </thead>
+        <tbody id="tabela"></tbody>
+      </table>
+    </section>
+
+    <!-- Endpoint 5: busca por ID -->
+    <section class="cartao">
+      <h2>Buscar livro pelo ID <span class="rota">GET /api/livros/&lt;id&gt;/</span></h2>
+      <form id="form-id" class="linha" novalidate>
+        <div class="campo pequeno">
+          <label for="i-id">ID do livro</label>
+          <input id="i-id" type="number" min="1" placeholder="Ex.: 1">
+        </div>
+        <button type="submit" class="btn-azul">Buscar</button>
+      </form>
+      <div class="resultado-id" id="resultado-id"></div>
+    </section>
+
+  </div>
+
+  <!-- Painel lateral: mostra cada chamada feita à API -->
+  <aside class="lateral">
+    <section class="cartao">
+      <h2>Requisições à API</h2>
+      <p class="dica">Cada botão da página chama um endpoint. Aqui aparece o método HTTP, a rota, o código de resposta e o JSON devolvido pela API.</p>
+      <div id="log"><div class="vazio" id="log-vazio">Nenhuma requisição ainda. Clique em algum botão.</div></div>
+    </section>
+  </aside>
+</main>
+
+<div id="toast"></div>
+
+<script>
+  // Token CSRF do Django (necessário só se você estiver logado no /admin/)
+  const CSRF = "{{ csrf_token }}";
+  const API = "/api";
+
+  // Estado da listagem: "todos", "disponiveis" ou "busca"
+  let modoLista = "todos";
+  let termoAtual = "";
+  let editandoId = null;
+
+  const $ = (id) => document.getElementById(id);
+
+  // -----------------------------------------------------------------------
+  // Função central: chama a API e (opcionalmente) registra no painel lateral
+  // -----------------------------------------------------------------------
+  async function chamarApi(metodo, rota, { corpo = null, endpoint = null, descricao = "", registrar = true } = {}) {
+    const opcoes = {
+      method: metodo,
+      headers: { "Accept": "application/json", "X-CSRFToken": CSRF },
+    };
+    if (corpo !== null) {
+      opcoes.headers["Content-Type"] = "application/json";
+      opcoes.body = JSON.stringify(corpo);
+    }
+    let resposta, dados;
+    try {
+      resposta = await fetch(API + rota, opcoes);
+      const texto = await resposta.text();
+      dados = texto ? JSON.parse(texto) : null;
+    } catch (erro) {
+      mostrarToast("Não foi possível falar com o servidor. Ele está rodando?", true);
+      throw erro;
+    }
+    if (registrar) registrarNoLog(metodo, rota, resposta, dados, corpo, endpoint, descricao);
+    return { ok: resposta.ok, status: resposta.status, dados };
+  }
+
+  function registrarNoLog(metodo, rota, resposta, dados, corpo, endpoint, descricao) {
+    $("log-vazio")?.remove();
+    const item = document.createElement("div");
+    item.className = "req";
+    const classeCodigo = resposta.ok ? "ok" : "falha";
+    item.innerHTML = `
+      <div class="req-topo">
+        <span class="metodo ${metodo}">${metodo}</span>
+        <span class="url">/api${escapar(rota)}</span>
+        <span class="codigo ${classeCodigo}">${resposta.status} ${escapar(resposta.statusText)}</span>
+      </div>
+      <div class="req-desc">${endpoint ? `<span class="endpoint">Endpoint ${endpoint} ·</span> ` : ""}${escapar(descricao)}</div>
+      ${corpo !== null ? `<div class="rotulo">Enviado</div><pre class="envio">${escapar(JSON.stringify(corpo, null, 2))}</pre>` : ""}
+      <div class="rotulo">Resposta</div>
+      <pre>${escapar(dados === null ? "(sem conteúdo)" : JSON.stringify(dados, null, 2))}</pre>`;
+    $("log").prepend(item);
+  }
+
+  // -----------------------------------------------------------------------
+  // Listagem (endpoints 2, 6 e 7) e estatísticas (endpoint 8)
+  // -----------------------------------------------------------------------
+  async function carregarLista({ registrar = false, destacar = null } = {}) {
+    let r;
+    if (modoLista === "disponiveis") {
+      r = await chamarApi("GET", "/livros/disponiveis/", { endpoint: 7, descricao: "Listar só os livros disponíveis", registrar });
+      $("filtro-info").textContent = "Mostrando só os livros disponíveis (GET /api/livros/disponiveis/)";
+    } else if (modoLista === "busca") {
+      r = await chamarApi("GET", "/livros/buscar/?termo=" + encodeURIComponent(termoAtual), { endpoint: 6, descricao: `Buscar "${termoAtual}" no título ou autor`, registrar });
+      $("filtro-info").textContent = `Resultado da busca por "${termoAtual}" (GET /api/livros/buscar/?termo=${termoAtual})`;
+    } else {
+      r = await chamarApi("GET", "/livros/", { endpoint: 2, descricao: "Listar todos os livros", registrar });
+      $("filtro-info").textContent = "Mostrando todos os livros (GET /api/livros/)";
+    }
+    if (r.ok) desenharTabela(r.dados, destacar);
+  }
+
+  function desenharTabela(livros, destacar) {
+    const corpo = $("tabela");
+    if (!livros.length) {
+      corpo.innerHTML = `<tr><td colspan="7" class="vazio">Nenhum livro encontrado.</td></tr>`;
+      return;
+    }
+    corpo.innerHTML = livros.map((l) => `
+      <tr data-id="${l.id}" class="${l.id === destacar ? "destaque" : ""}">
+        <td><strong>${l.id}</strong></td>
+        <td>${escapar(l.titulo)}</td>
+        <td>${escapar(l.autor)}</td>
+        <td>${l.ano}</td>
+        <td>${escapar(l.genero || "—")}</td>
+        <td><span class="status ${l.disponivel ? "sim" : "nao"}">${l.disponivel ? "Disponível" : "Emprestado"}</span></td>
+        <td class="acoes">
+          <button class="btn-mini btn-editar" onclick="editar(${l.id})">Editar</button>
+          ${l.disponivel
+            ? `<button class="btn-mini btn-emprestar" onclick="emprestar(${l.id})">Emprestar</button>`
+            : `<button class="btn-mini btn-devolver" onclick="devolver(${l.id})">Devolver</button>`}
+          <button class="btn-mini btn-excluir" onclick="excluir(${l.id})">Excluir</button>
+        </td>
+      </tr>`).join("");
+    if (destacar) setTimeout(() => document.querySelector(`tr[data-id="${destacar}"]`)?.classList.remove("destaque"), 1500);
+  }
+
+  async function carregarEstatisticas({ registrar = false } = {}) {
+    const r = await chamarApi("GET", "/estatisticas/", { endpoint: 8, descricao: "Estatísticas do acervo", registrar });
+    if (!r.ok) return;
+    $("est-total").textContent = r.dados.total;
+    $("est-disp").textContent = r.dados.disponiveis;
+    $("est-emp").textContent = r.dados.emprestados;
+    $("est-generos").innerHTML = Object.entries(r.dados.por_genero)
+      .map(([g, q]) => `<span class="chip">${escapar(g)}: ${q}</span>`).join("");
+  }
+
+  // Depois de qualquer alteração, atualiza a tabela e as estatísticas.
+  // A atualização da tabela não vai para o painel lateral; já as estatísticas
+  // aparecem lá, para mostrar o endpoint 8 refletindo a mudança.
+  async function atualizarTudo(destacar = null) {
+    await Promise.all([carregarLista({ destacar }), carregarEstatisticas({ registrar: true })]);
+  }
+
+  // -----------------------------------------------------------------------
+  // Cadastrar (endpoint 1) e editar (endpoint 3)
+  // -----------------------------------------------------------------------
+  $("form-livro").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    limparErros();
+    const corpo = {
+      titulo: $("f-titulo").value.trim(),
+      autor: $("f-autor").value.trim(),
+      genero: $("f-genero").value.trim(),
+    };
+    // Ano vazio não é enviado, para a API responder "Este campo é obrigatório."
+    if ($("f-ano").value !== "") corpo.ano = Number($("f-ano").value);
+    const r = editandoId
+      ? await chamarApi("PUT", `/livros/${editandoId}/`, { corpo, endpoint: 3, descricao: `Atualizar o livro ${editandoId}` })
+      : await chamarApi("POST", "/livros/", { corpo, endpoint: 1, descricao: "Cadastrar um novo livro" });
+
+    if (r.ok) {
+      mostrarToast(editandoId ? `Livro ${r.dados.id} atualizado.` : `Livro cadastrado com o ID ${r.dados.id}.`);
+      sairDaEdicao();
+      await atualizarTudo(r.dados.id);
+    } else if (r.status === 400) {
+      mostrarErros(r.dados);
+      mostrarToast("A API recusou os dados (400). Veja os campos em vermelho.", true);
+    } else {
+      mostrarToast(r.dados?.detail || `Erro ${r.status}`, true);
+    }
+  });
+
+  async function editar(id) {
+    const r = await chamarApi("GET", `/livros/${id}/`, { endpoint: 5, descricao: `Carregar o livro ${id} para edição` });
+    if (!r.ok) return mostrarToast(r.dados?.detail || `Erro ${r.status}`, true);
+    editandoId = id;
+    $("f-titulo").value = r.dados.titulo;
+    $("f-autor").value = r.dados.autor;
+    $("f-ano").value = r.dados.ano;
+    $("f-genero").value = r.dados.genero;
+    $("form-titulo").firstChild.textContent = `Editando o livro ${id} `;
+    $("form-rota").textContent = `PUT /api/livros/${id}/`;
+    $("btn-salvar").textContent = "Salvar alterações";
+    $("btn-cancelar").hidden = false;
+    limparErros();
+    $("cartao-form").scrollIntoView({ behavior: "smooth", block: "center" });
+    $("f-titulo").focus();
+  }
+
+  function sairDaEdicao() {
+    editandoId = null;
+    $("form-livro").reset();
+    $("form-titulo").firstChild.textContent = "Cadastrar livro ";
+    $("form-rota").textContent = "POST /api/livros/";
+    $("btn-salvar").textContent = "Cadastrar livro";
+    $("btn-cancelar").hidden = true;
+    limparErros();
+  }
+  $("btn-cancelar").addEventListener("click", sairDaEdicao);
+
+  function mostrarErros(erros) {
+    for (const [campo, mensagens] of Object.entries(erros || {})) {
+      const alvo = document.querySelector(`[data-erro="${campo}"]`);
+      if (alvo) {
+        alvo.textContent = [].concat(mensagens).join(" ");
+        $("f-" + campo)?.classList.add("invalido");
+      }
+    }
+  }
+  function limparErros() {
+    document.querySelectorAll("[data-erro]").forEach((el) => (el.textContent = ""));
+    document.querySelectorAll("#form-livro input").forEach((el) => el.classList.remove("invalido"));
+  }
+
+  // -----------------------------------------------------------------------
+  // Excluir (endpoint 4), emprestar (endpoint 9) e devolver (endpoint 10)
+  // -----------------------------------------------------------------------
+  async function excluir(id) {
+    if (!confirm(`Excluir o livro ${id}?`)) return;
+    const r = await chamarApi("DELETE", `/livros/${id}/`, { endpoint: 4, descricao: `Excluir o livro ${id}` });
+    if (r.ok) {
+      mostrarToast(r.dados.mensagem);
+      if (editandoId === id) sairDaEdicao();
+      await atualizarTudo();
+    } else {
+      mostrarToast(r.dados?.detail || `Erro ${r.status}`, true);
+    }
+  }
+
+  async function emprestar(id) {
+    const r = await chamarApi("PATCH", `/livros/${id}/emprestar/`, { endpoint: 9, descricao: `Emprestar o livro ${id}` });
+    if (r.ok) mostrarToast(`"${r.dados.titulo}" foi emprestado.`);
+    else mostrarToast(r.dados?.detail || `Erro ${r.status}`, true);
+    await atualizarTudo(id);
+  }
+
+  async function devolver(id) {
+    const r = await chamarApi("PATCH", `/livros/${id}/devolver/`, { endpoint: 10, descricao: `Devolver o livro ${id}` });
+    if (r.ok) mostrarToast(`"${r.dados.titulo}" foi devolvido.`);
+    else mostrarToast(r.dados?.detail || `Erro ${r.status}`, true);
+    await atualizarTudo(id);
+  }
+
+  // -----------------------------------------------------------------------
+  // Filtros da listagem
+  // -----------------------------------------------------------------------
+  function marcarFiltro() {
+    $("btn-todos").classList.toggle("ativo", modoLista === "todos");
+    $("btn-disponiveis").classList.toggle("ativo", modoLista === "disponiveis");
+  }
+  $("btn-todos").addEventListener("click", () => {
+    modoLista = "todos"; $("b-termo").value = ""; marcarFiltro(); carregarLista({ registrar: true });
+  });
+  $("btn-disponiveis").addEventListener("click", () => {
+    modoLista = "disponiveis"; $("b-termo").value = ""; marcarFiltro(); carregarLista({ registrar: true });
+  });
+  $("form-busca").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    termoAtual = $("b-termo").value.trim();
+    if (!termoAtual) {
+      // Mostra a validação da própria API (400 sem o parâmetro "termo")
+      const r = await chamarApi("GET", "/livros/buscar/", { endpoint: 6, descricao: "Buscar sem informar o termo" });
+      return mostrarToast(r.dados?.detail || "Informe um termo.", true);
+    }
+    modoLista = "busca"; marcarFiltro(); carregarLista({ registrar: true });
+  });
+
+  // -----------------------------------------------------------------------
+  // Busca por ID (endpoint 5)
+  // -----------------------------------------------------------------------
+  $("form-id").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const id = $("i-id").value.trim();
+    const alvo = $("resultado-id");
+    if (!id) { alvo.innerHTML = `<div class="aviso erro">Digite um ID.</div>`; return; }
+    const r = await chamarApi("GET", `/livros/${id}/`, { endpoint: 5, descricao: `Buscar o livro de ID ${id}` });
+    if (r.ok) {
+      const l = r.dados;
+      alvo.innerHTML = `
+        <dl class="ficha">
+          <dt>ID</dt><dd>${l.id}</dd>
+          <dt>Título</dt><dd>${escapar(l.titulo)}</dd>
+          <dt>Autor</dt><dd>${escapar(l.autor)}</dd>
+          <dt>Ano</dt><dd>${l.ano}</dd>
+          <dt>Gênero</dt><dd>${escapar(l.genero || "—")}</dd>
+          <dt>Situação</dt><dd>${l.disponivel ? "Disponível" : "Emprestado"}</dd>
+          <dt>Cadastrado em</dt><dd>${escapar(l.criado_em)}</dd>
+        </dl>`;
+    } else {
+      alvo.innerHTML = `<div class="aviso erro">${r.status} — ${escapar(r.dados?.detail || "Erro")}</div>`;
+    }
+  });
+
+  // -----------------------------------------------------------------------
+  // Utilidades
+  // -----------------------------------------------------------------------
+  function escapar(texto) {
+    return String(texto ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  }
+
+  let timerToast;
+  function mostrarToast(texto, erro = false) {
+    const t = $("toast");
+    t.textContent = texto;
+    t.classList.toggle("erro", erro);
+    t.classList.add("visivel");
+    clearTimeout(timerToast);
+    timerToast = setTimeout(() => t.classList.remove("visivel"), 3200);
+  }
+
+  // Carga inicial
+  carregarLista();
+  carregarEstatisticas();
+</script>
+</body>
+</html>

@@ -100,7 +100,7 @@ python manage.py migrate
 python manage.py runserver
 ```
 
-Pronto! Acesse **http://127.0.0.1:8000/api/livros/** no navegador.
+Pronto! Acesse **http://127.0.0.1:8000/** no navegador para abrir o painel de demonstração.
 
 ### Variáveis de ambiente (opcional)
 
@@ -116,7 +116,33 @@ fixas no código (boa prática para quando o projeto for publicado):
 
 ## Como testar
 
-### 1. Pelo navegador (interface do Django REST Framework)
+### 1. Pelo painel de demonstração (recomendado para apresentar)
+
+Abra **http://127.0.0.1:8000/** (a página inicial). É uma página HTML com
+JavaScript que chama os 10 endpoints da API por botões, sem precisar digitar
+nenhuma URL:
+
+| No painel                                   | Endpoint chamado                         |
+|---------------------------------------------|------------------------------------------|
+| Formulário **Cadastrar livro**              | 1 · `POST /api/livros/`                  |
+| Tabela / botão **Todos os livros**          | 2 · `GET /api/livros/`                   |
+| Botão **Editar** → **Salvar alterações**    | 3 · `PUT /api/livros/<id>/`              |
+| Botão **Excluir**                           | 4 · `DELETE /api/livros/<id>/`           |
+| Quadro **Buscar livro pelo ID**             | 5 · `GET /api/livros/<id>/`              |
+| Campo **Buscar por título ou autor**        | 6 · `GET /api/livros/buscar/?termo=...`  |
+| Botão **Só disponíveis**                    | 7 · `GET /api/livros/disponiveis/`       |
+| Quadro **Estatísticas do acervo**           | 8 · `GET /api/estatisticas/`             |
+| Botão **Emprestar**                         | 9 · `PATCH /api/livros/<id>/emprestar/`  |
+| Botão **Devolver**                          | 10 · `PATCH /api/livros/<id>/devolver/`  |
+
+O quadro **Requisições à API**, à direita, mostra cada chamada feita: método
+HTTP, rota, código de resposta (200, 201, 400, 404...), o JSON enviado e o JSON
+devolvido pela API.
+
+> O painel é só uma interface para a apresentação; ele não é um dos 10
+> endpoints. O arquivo fica em `biblioteca/templates/biblioteca/painel.html`.
+
+### 2. Pelo navegador (interface do Django REST Framework)
 
 O DRF gera páginas onde dá para ver o JSON e enviar requisições pelos botões
 (`GET`, `POST`, `PUT`, `DELETE`, `PATCH`) — ótimo para a apresentação:
@@ -132,13 +158,13 @@ O DRF gera páginas onde dá para ver o JSON e enviar requisições pelos botõe
 > Em `emprestar/` e `devolver/` o navegador mostra "405 Method Not Allowed"
 > ao abrir a página, porque ela só aceita `PATCH`. É só clicar no botão PATCH.
 
-### 2. Pelo Postman / Insomnia
+### 3. Pelo Postman / Insomnia
 
 Importe o arquivo **`postman_collection.json`**. Ele já tem as 10 requisições
 organizadas em pastas. A variável `id` vem como `6` (o ID do primeiro livro
 cadastrado pelo POST); altere-a se necessário.
 
-### 3. Pelo terminal (curl — Linux, macOS ou Git Bash)
+### 4. Pelo terminal (curl — Linux, macOS ou Git Bash)
 
 ```bash
 curl -X POST http://127.0.0.1:8000/api/livros/ -H "Content-Type: application/json" -d '{"titulo": "O Alquimista", "autor": "Paulo Coelho", "ano": 1988, "genero": "Romance"}'
@@ -153,13 +179,13 @@ curl -X PATCH http://127.0.0.1:8000/api/livros/6/devolver/
 curl -X DELETE http://127.0.0.1:8000/api/livros/6/
 ```
 
-### 4. Testes automatizados
+### 5. Testes automatizados
 
 ```bash
 python manage.py test
 ```
 
-São 20 testes cobrindo os 10 endpoints, incluindo os casos de erro (404, 400).
+São 21 testes: 20 cobrindo os 10 endpoints, incluindo os casos de erro (404, 400), e 1 do painel.
 
 ### (Opcional) Painel administrativo do Django
 
@@ -173,18 +199,25 @@ Depois acesse http://127.0.0.1:8000/admin/ (não faz parte dos 10 endpoints da A
 
 ## Roteiro sugerido para a apresentação
 
+Tudo pelo painel em **http://127.0.0.1:8000/**, sem digitar URLs:
+
 1. Mostrar a tabela `livros` em `biblioteca/models.py` (e o admin, se quiser).
-2. **GET** `/api/livros/` → lista os 5 livros de exemplo.
-3. **POST** `/api/livros/` → cadastrar "O Alquimista" (resposta `201`, recebe o id 6).
-4. **GET** `/api/livros/6/` → busca por ID. Mostrar também `/api/livros/99/` → `404`.
-5. **PUT** `/api/livros/6/` → alterar o título.
-6. **GET** `/api/livros/buscar/?termo=machado` → busca por autor.
-7. **PATCH** `/api/livros/6/emprestar/` → livro fica `"disponivel": false`.
-   Repetir o PATCH → `400` "Este livro já está emprestado" (regra de negócio).
-8. **GET** `/api/livros/disponiveis/` e **GET** `/api/estatisticas/` → o livro 6 aparece como emprestado.
-9. **PATCH** `/api/livros/6/devolver/` → livro volta a ficar disponível.
-10. **DELETE** `/api/livros/6/` → exclui o livro.
-11. Extra: **POST** com dados inválidos (ex.: sem autor) → `400` com as mensagens de validação.
+2. Abrir o painel → a tabela já lista os 5 livros de exemplo (**GET**) e o quadro
+   de estatísticas mostra os totais (**GET** `/api/estatisticas/`).
+3. **Cadastrar livro** com o campo Autor vazio e ano `2999` → `400`, com as
+   mensagens de validação em vermelho.
+4. **Cadastrar livro** "O Alquimista", Paulo Coelho, 1988, Romance → `201`, recebe o ID 6.
+5. **Editar** o livro 6, mudar o título e **Salvar alterações** → **PUT** `200`.
+6. **Buscar por título ou autor**: `machado` → aparece Dom Casmurro.
+7. **Emprestar** o livro 6 → **PATCH** `200`, a situação muda para "Emprestado"
+   e as estatísticas passam a mostrar 1 emprestado.
+8. **Só disponíveis** → o livro 6 some da lista.
+9. **Todos os livros** → **Devolver** o livro 6 → volta a ficar disponível.
+10. **Buscar livro pelo ID**: `6` → mostra a ficha do livro; `99` → `404`.
+11. **Excluir** o livro 6 → **DELETE** `200`, e ele sai da tabela.
+
+Durante todo o roteiro, aponte o quadro **Requisições à API** para mostrar o
+método, a rota, o código de resposta e o JSON de cada chamada.
 
 ## Estrutura do projeto
 
@@ -195,7 +228,7 @@ API-trabalho/
 ├── postman_collection.json    # coleção com as 10 requisições
 ├── config/                    # configurações do projeto Django
 │   ├── settings.py
-│   └── urls.py                # rota /api/ -> biblioteca.urls
+│   └── urls.py                # rota / (painel) e /api/ -> biblioteca.urls
 └── biblioteca/                # app da API
     ├── models.py              # tabela "livros"
     ├── serializers.py         # conversão Livro <-> JSON + validações
@@ -203,6 +236,7 @@ API-trabalho/
     ├── urls.py                # rotas da API
     ├── admin.py               # registro no painel admin
     ├── tests.py               # testes automatizados
+    ├── templates/biblioteca/painel.html  # painel de demonstração
     └── migrations/            # criação da tabela + dados de exemplo
 ```
 
