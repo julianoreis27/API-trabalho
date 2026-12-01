@@ -82,8 +82,8 @@ são inseridos automaticamente (migração `0002_dados_iniciais.py`).
 
 ```bash
 # 1. Clonar o repositório
-git clone https://github.com/julianoreis27/trabalho-API.git
-cd trabalho-API
+git clone https://github.com/julianoreis27/API-trabalho.git
+cd API-trabalho
 
 # 2. Criar e ativar o ambiente virtual
 python -m venv venv
@@ -189,7 +189,7 @@ Depois acesse http://127.0.0.1:8000/admin/ (não faz parte dos 10 endpoints da A
 ## Estrutura do projeto
 
 ```
-trabalho-API/
+API-trabalho/
 ├── manage.py                  # utilitário de linha de comando do Django
 ├── requirements.txt           # dependências
 ├── postman_collection.json    # coleção com as 10 requisições
